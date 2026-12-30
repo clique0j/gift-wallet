@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' data: blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gift card wallet</title>
+<meta name="claude:search" content="A phone wallet for gift cards. Colourful cards stack like a physical wallet, sorted by the soonest expiration. Add a card by typing or from a photo that reads the barcode, number and date, sort by category, log spending and update balances. Also a store credit and voucher tracker.">
+<meta name="description" content="Keep your gift cards in one place and use them before they expire.">
+<meta name="theme-color" content="#0f4c5c">
+<meta name="apple-mobile-web-app-title" content="Gift cards">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script src="look.js"></script>
+</head><body>
+<div id="shell">
+<header>
+  <div class="top"><h1>Gift card wallet</h1><button id="menuBtn">Menu</button></div>
+  <p class="sum"><span class="num" id="total">$0.00</span>left to spend</p>
+  <p id="next"></p>
+  <button class="go" id="add">Add card</button>
+</header>
+<main>
+  <div id="nag" class="note" hidden><p id="nagText"></p><button class="go" id="nagBtn">Back up now</button><button id="nagNo">Remind me later</button></div>
+  <div id="install" class="note" hidden><p id="installText"></p><button id="installBtn" hidden>Install</button><button id="installNo">Not now</button></div>
+  <input id="q" type="search" placeholder="Search cards" aria-label="Search cards">
+  <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
+  <div id="list"></div>
+</main>
+</div>
+
+<dialog id="viewDlg" aria-labelledby="v-name"><div id="view"></div></dialog>
+
+<dialog id="cardDlg" aria-labelledby="cardTitle"><form id="cardForm" novalidate>
+<h2 id="cardTitle">Add a card</h2>
+<div class="scan"><p id="scanMsg" role="status">Take a photo of the back, where the barcode and number are. Then take one of the front if the date is there.</p>
+<div class="row"><button type="button" class="go" id="shoot">Use camera</button><button type="button" id="pick">Choose photo</button></div>
+<input type="file" id="camFile" accept="image/*" capture="environment" hidden><input type="file" id="picFile" accept="image/*" hidden></div>
+<label>Store or brand<input id="f-name" maxlength="60" autocomplete="off"></label>
+<div class="two"><label>Balance ($)<input id="f-bal" inputmode="decimal" autocomplete="off" placeholder="25.00"></label>
+<label>Expires<input id="f-exp" type="date"></label></div>
+<label>Category<select id="f-cat"></select></label>
+<label id="newCatRow" hidden>New category<input id="f-newcat" maxlength="24" autocomplete="off"></label>
+<p class="hint">Only the store and balance are required.</p>
+<details id="more"><summary>More details</summary>
+<div class="two"><label>Card number<input id="f-num" maxlength="60" autocomplete="off" spellcheck="false"></label>
+<label>PIN<input id="f-pin" maxlength="12" autocomplete="off" spellcheck="false"></label></div>
+<label>Balance page<input id="f-url" type="url" inputmode="url" maxlength="300" placeholder="Address on the back of the card" autocomplete="off"></label>
+<div class="two"><label>Monthly fee ($)<input id="f-fee" inputmode="decimal" autocomplete="off" placeholder="None"></label>
+<label>Fees start<input id="f-ff" type="date"></label></div>
+<p class="hint">Some cards lose value when unused. The fee is in the small print on the card. In the US, fees can start only after a year without use, so count one year from the purchase or last use.</p>
+<label>Notes<textarea id="f-note" rows="2" maxlength="300" placeholder="Where the card is, who gave it"></textarea></label>
+<fieldset><legend>Card color</legend><div id="swatches"></div></fieldset>
+</details>
+<p class="err" id="cardErr" role="alert" hidden></p>
+<div class="row"><button class="go">Save card</button><button type="button" data-close>Cancel</button><button type="button" id="cardDel">Delete</button></div>
+</form></dialog>
+
+<dialog id="balDlg" aria-labelledby="balTitle"><form id="balForm" novalidate>
+<h2 id="balTitle">Update balance</h2>
+<div class="seg"><label><input type="radio" name="mode" id="m-spent" value="spent" checked><span>I spent</span></label><label><input type="radio" name="mode" id="m-set" value="set"><span>Balance is now</span></label></div>
+<label><span id="balLeft"></span><input id="b-amt" inputmode="decimal" autocomplete="off" placeholder="0.00"></label>
+<p class="err" id="balErr" role="alert" hidden></p>
+<div class="row"><button class="go">Save</button><button type="button" id="usedUp">Used it all</button><button type="button" data-close>Cancel</button></div>
+</form></dialog>
+
+<dialog id="menuDlg" aria-labelledby="menuTitle">
+<h2 id="menuTitle">Menu</h2>
+<fieldset><legend>Background color</legend><div id="looks"></div></fieldset>
+<div class="menu">
+<button id="remind">Add card alerts to my calendar</button>
+<button id="bkAlert">Add a monthly backup alert to my calendar</button>
+<button id="backup">Back up my wallet</button>
+<button id="restore">Restore from a backup</button>
+<button id="newpass" hidden>Change my backup password</button>
+<button id="share">Share this app with a QR code</button>
+</div>
+<input type="file" id="backFile" accept=".json,application/json" hidden>
+<p class="hint">Your cards are stored only in this app on this device. Friends you share the app with start with an empty wallet.</p>
+<p class="hint" id="lastBackup"></p>
+<div class="row"><button data-close>Close</button></div>
+</dialog>
+<dialog id="passDlg" aria-labelledby="passTitle"><form id="passForm" novalidate>
+<h2 id="passTitle"></h2><p class="hint" id="passHint"></p>
+<input id="p-user" autocomplete="username" value="Gift card wallet backup" aria-label="Saved password name" readonly tabindex="-1" class="vh">
+<label>Password<input id="p-one" type="password" maxlength="200"></label>
+<label id="p-twoRow">Type it again<input id="p-two" type="password" maxlength="200" autocomplete="new-password"></label>
+<p class="err" id="passErr" role="alert" hidden></p>
+<div class="row"><button class="go" id="passGo">Continue</button><button type="button" data-close>Cancel</button></div>
+</form></dialog>
+
+<dialog id="fileDlg" aria-labelledby="fileTitle"><h2 id="fileTitle">Your backup is ready</h2>
+<p>On iPhone, tap Save backup, then Save to Files, then choose iCloud Drive. If it asks, choose Replace to keep only the newest one.</p>
+<div class="row"><button class="go" id="fileGo">Save backup</button><button data-close>Cancel</button></div></dialog>
+
+<dialog id="alertDlg" aria-labelledby="alertTitle"><h2 id="alertTitle">Get a monthly backup alert?</h2>
+<p>Your calendar can alert you once a month, the same way it does before a card expires. Tap Add alert, then open the file and add the event.</p>
+<div class="row"><button class="go" id="alertGo">Add alert</button><button data-close>Not now</button></div></dialog>
+
+<dialog id="qrDlg" aria-labelledby="qrTitle"><h2 id="qrTitle"></h2><div class="qr" id="qr"></div><p id="qrText"></p>
+<div class="row"><button class="go" id="qrLink">Send the link</button><button id="qrDel">Delete it from my wallet</button><button data-close>Close</button></div></dialog>
+<div id="toast" role="status" hidden><span></span><button hidden>Undo</button></div>
+<script src="app.js"></script>
+</body></html>
