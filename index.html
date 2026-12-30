@@ -2,11 +2,11 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' data: blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Gift card wallet</title>
+<title>Gift Card Wallet</title>
 <meta name="claude:search" content="A phone wallet for gift cards. Colourful cards stack like a physical wallet, sorted by the soonest expiration. Add a card by typing or from a photo that reads the barcode, number and date, sort by category, log spending and update balances. Also a store credit and voucher tracker.">
 <meta name="description" content="Keep your gift cards in one place and use them before they expire.">
 <meta name="theme-color" content="#0f4c5c">
-<meta name="apple-mobile-web-app-title" content="Gift cards">
+<meta name="apple-mobile-web-app-title" content="Gift Card Wallet">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
@@ -16,7 +16,7 @@
 </head><body>
 <div id="shell">
 <header>
-  <div class="top"><h1>Gift card wallet</h1><button id="menuBtn">Menu</button></div>
+  <div class="top"><h1>Gift Card Wallet</h1><button id="menuBtn">Menu</button></div>
   <p class="sum"><span class="num" id="total">$0.00</span>left to spend</p>
   <p id="next"></p>
   <button class="go" id="add">Add card</button>
@@ -83,7 +83,7 @@
 </dialog>
 <dialog id="passDlg" aria-labelledby="passTitle"><form id="passForm" novalidate>
 <h2 id="passTitle"></h2><p class="hint" id="passHint"></p>
-<input id="p-user" autocomplete="username" value="Gift card wallet backup" aria-label="Saved password name" readonly tabindex="-1" class="vh">
+<input id="p-user" autocomplete="username" value="Gift Card Wallet backup" aria-label="Saved password name" readonly tabindex="-1" class="vh">
 <label>Password<input id="p-one" type="password" maxlength="200"></label>
 <label id="p-twoRow">Type it again<input id="p-two" type="password" maxlength="200" autocomplete="new-password"></label>
 <p class="err" id="passErr" role="alert" hidden></p>
@@ -94,8 +94,8 @@
 <p>On iPhone, tap Save backup, then Save to Files, then choose iCloud Drive. If it asks, choose Replace to keep only the newest one.</p>
 <div class="row"><button class="go" id="fileGo">Save backup</button><button data-close>Cancel</button></div></dialog>
 
-<dialog id="alertDlg" aria-labelledby="alertTitle"><h2 id="alertTitle">Get a monthly backup alert?</h2>
-<p>Your calendar can alert you once a month, the same way it does before a card expires. Tap Add alert, then open the file and add the event.</p>
+<dialog id="alertDlg" aria-labelledby="alertTitle"><h2 id="alertTitle">Backup saved</h2>
+<p>Do you want a reminder to back up each month? Your calendar can alert you, the same way it does before a card expires. Tap Add alert, then open the file and add the event.</p>
 <div class="row"><button class="go" id="alertGo">Add alert</button><button data-close>Not now</button></div></dialog>
 
 <dialog id="qrDlg" aria-labelledby="qrTitle"><h2 id="qrTitle"></h2><div class="qr" id="qr"></div><p id="qrText"></p>

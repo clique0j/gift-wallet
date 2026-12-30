@@ -83,9 +83,12 @@ $('chips').onclick=e=>{const b=e.target.closest('[data-t]');if(b){filter=b.datas
 $('q').oninput=draw;
 $('list').onclick=e=>{const b=e.target.closest('[data-id]');if(b)openView(b.dataset.id)};
 
-let tt;function toast(m,undo){const t=$('toast'),b=t.lastElementChild,top=[...document.querySelectorAll('dialog[open]')].pop();(top||document.body).append(t);
-  t.firstElementChild.textContent=m;b.hidden=!undo;b.onclick=()=>{hideToast();undo&&undo()};t.hidden=false;clearTimeout(tt);tt=setTimeout(hideToast,8000)}
-const hideToast=()=>{$('toast').hidden=true;document.body.append($('toast'))};
+/* Messages close by themselves, on a tap, or when the app comes back after the time is up. */
+let tt,until=0;function toast(m,undo){const t=$('toast'),b=t.lastElementChild,top=[...document.querySelectorAll('dialog[open]')].pop();(top||document.body).append(t);
+  t.firstElementChild.textContent=m;b.hidden=!undo;b.onclick=()=>{hideToast();undo&&undo()};t.hidden=false;clearTimeout(tt);const ms=undo?8000:4000;until=Date.now()+ms;tt=setTimeout(hideToast,ms)}
+const hideToast=()=>{clearTimeout(tt);$('toast').hidden=true;document.body.append($('toast'))};
+$('toast').addEventListener('click',e=>{if(!e.target.closest('button'))hideToast()});
+for(const ev of['visibilitychange','pageshow'])addEventListener(ev,()=>{if(!$('toast').hidden&&Date.now()>=until)hideToast()});
 for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{if(d.contains($('toast')))document.body.append($('toast'))});
 const err=(i,m)=>{$(i).textContent=m||'';$(i).hidden=!m};
 document.addEventListener('click',e=>{if(e.target.closest('[data-close]'))e.target.closest('dialog').close()});
@@ -228,7 +231,7 @@ function ics(list){const now=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
   return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Gift card wallet//EN',...list.flatMap(e=>['BEGIN:VEVENT',`UID:${e.id}@giftwallet`,`DTSTAMP:${now}`,`DTSTART:${ymd(e.d)}T090000`,`DTEND:${ymd(e.d)}T091500`,...(e.rule?[e.rule]:[]),`SUMMARY:${ie(e.t)}`,`DESCRIPTION:${ie(e.x)}`,'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${ie(e.t)}`,'TRIGGER:PT0S','END:VALARM','END:VEVENT']),'END:VCALENDAR',''].join('\r\n')}
 $('remind').onclick=async()=>{const l=cards.filter(live).flatMap(events);if(!l.length)return toast('No card has an expiration or fee date far enough ahead for an alert.');const r=await save('gift-card-alerts.ics','text/calendar',ics(l));if(r)toast('Open the file to add the alerts to your calendar.');if(r===false)toast('The file could not be saved here.')};
 async function monthly(){const d=today(),m=new Date(d.getFullYear(),d.getMonth()+1,Math.min(d.getDate(),28));
-  const r=await save('backup-alert.ics','text/calendar',ics([{id:'monthly-backup',d:m,rule:'RRULE:FREQ=MONTHLY',t:'Back up my gift cards',x:'Open Gift cards from the Home Screen, tap Menu, then Back up my wallet.'}]));
+  const r=await save('backup-alert.ics','text/calendar',ics([{id:'monthly-backup',d:m,rule:'RRULE:FREQ=MONTHLY',t:'Back up my gift cards',x:'Open Gift Card Wallet from the Home Screen, tap Menu, then Back up my wallet.'}]));
   if(r){setBk({alert:true});$('alertDlg').close();toast('Open the file to add the monthly alert to your calendar.')}if(r===false)toast('The file could not be saved here.')}
 $('bkAlert').onclick=$('alertGo').onclick=monthly;
 /* Backups: AES-GCM, with a key made from the password by PBKDF2. */
@@ -251,7 +254,7 @@ $('passForm').onsubmit=async e=>{e.preventDefault();const p=$('p-one').value;if(
 $('passDlg').addEventListener('close',()=>{$('p-one').value=$('p-two').value='';passDone=null});
 let ready='';
 async function saveBackup(text,direct){const r=await save('gift-card-backup.json','application/json',text);
-  if(r===true){setBk({last:Date.now(),dirty:false,later:0});$('fileDlg').close();draw();if(!bk.alert&&!bk.asked){setBk({asked:true});$('alertDlg').showModal()}toast('Backup saved.')}
+  if(r===true){setBk({last:Date.now(),dirty:false,later:0});$('fileDlg').close();draw();if(!bk.alert&&!bk.asked){setBk({asked:true});$('alertDlg').showModal()}else toast('Backup saved.')}
   else if(r===false){if(direct){ready=text;$('fileDlg').showModal()}else toast('The file could not be saved here.')}}
 async function backup(){if(!cards.length)return toast('There are no cards to back up.');
   if(bk.key)try{return await saveBackup(await seal(),true)}catch(e){console.warn(e);return toast('The backup could not be made here.')}
@@ -288,7 +291,7 @@ function giveCard(c){const pack=note=>TAG+JSON.stringify([c.name,c.cat,est(c),c.
 $('qrDel').onclick=()=>{const c=get(giving);if(c&&del(c)){$('qrDlg').close();$('viewDlg').close();toast(`${c.name} deleted.`,()=>put(c))}};
 const appUrl=()=>location.href.split(/[?#]/)[0];
 $('share').onclick=()=>showQr('Share this app','Your friend points the iPhone camera at this code, opens the link in Safari, and adds the app to the Home Screen. They start with an empty wallet. Your cards are not shared.',appUrl(),true);
-$('qrLink').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'Gift card wallet',url:appUrl()});return}catch(e){if(e.name==='AbortError')return}}toast(await copy(appUrl())?'Link copied.':'Copy the address from your browser to share it.')};
+$('qrLink').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'Gift Card Wallet',url:appUrl()});return}catch(e){if(e.name==='AbortError')return}}toast(await copy(appUrl())?'Link copied.':'Copy the address from your browser to share it.')};
 
 /* Install */
 const alone=matchMedia('(display-mode:standalone)').matches||navigator.standalone,ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
